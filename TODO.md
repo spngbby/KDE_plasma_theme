@@ -74,7 +74,7 @@ Decisions:
 - [x] Migration test added (`tests/test_migration.py`)
 - [x] Git repository initialised on `main` and pushed to private GitHub repo
       `spngbby/KDE_plasma_theme`; `archive/` added to `.gitignore` (kept local)
-- [x] Removed old `kdathemagen` package and installed rebuilt `kdethemegen`
+- [x] Removed old `kdathemegen` package and installed rebuilt `kdethemegen`
       0.2.0-1 from local PKGBUILD; old `themegen` commands and desktop entry
       are gone
 
