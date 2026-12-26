@@ -2,13 +2,6 @@ Third-party assets and system resources used by KDE ThemeGen
 
 Bundled templates (src/kdethemegen/templates/)
 
-  Aurorae window decoration (templates/aurorae)
-    Based on Active Accent Dark by Natalie Clarius
-    https://github.com/nclarius/Plasma-window-decorations
-    License: GPL-3.0-or-later (see templates/aurorae/LICENSE)
-    Reused as the SVG frame/button template; metadata and title colours are
-    regenerated per theme.
-
   Kvantum application style (templates/kvantum)
     Based on KvDarkRed by Tsu Jan (Kvantum)
     https://github.com/tsujan/Kvantum

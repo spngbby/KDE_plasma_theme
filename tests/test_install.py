@@ -141,7 +141,7 @@ class InstallPlanTests(unittest.TestCase):
                              "com.kdethemegen.applyme/metadata.json").is_file())
             self.assertFalse((home / ".local/share/icons").exists())
             self.assertTrue((home / ".local/share/wallpapers/ApplyMe/metadata.json").is_file())
-            self.assertTrue((home / ".local/share/aurorae/themes/ApplyMe/metadata.desktop").is_file())
+            self.assertFalse((home / ".local/share/aurorae").exists())
             self.assertTrue((home / ".local/share/plasma/desktoptheme/ApplyMe/colors").is_file())
             kvantum = home / ".config/Kvantum/kvantum.kvconfig"
             self.assertEqual(kvantum.read_text(), "[General]\ntheme=ApplyMe\n")
@@ -200,6 +200,27 @@ class InstallPlanTests(unittest.TestCase):
             self.assertIn(
                 "kwriteconfig6 --file kdeglobals --group Icons --key "
                 "Theme breeze-dark", called)
+            self.assertIn(
+                "kwriteconfig6 --file kdeglobals --group KDE --key "
+                "widgetStyle Fusion", called)
+            self.assertIn(
+                "kwriteconfig6 --file kdeglobals --group KDE --key "
+                "ShowIconsOnPushButtons true", called)
+            self.assertIn(
+                "kwriteconfig6 --file kdeglobals --group KDE --key "
+                "ShowIconsInMenuItems true", called)
+            self.assertIn(
+                "kwriteconfig6 --file kdeglobals --group Toolbar style --key "
+                "ToolButtonStyle TextBesideIcon", called)
+            self.assertIn(
+                "kwriteconfig6 --file kdeglobals --group Toolbar style --key "
+                "ToolButtonStyleOtherToolbars TextBesideIcon", called)
+            self.assertIn(
+                "kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 "
+                "--key library org.kde.breeze", called)
+            self.assertIn(
+                "kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 "
+                "--key theme Breeze", called)
             image_uri = (
                 home / ".local/share/wallpapers/Applied/contents/images/"
                 "320x180.png"

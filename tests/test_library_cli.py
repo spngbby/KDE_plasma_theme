@@ -80,17 +80,29 @@ class CliTests(unittest.TestCase):
                 code, out = self._run([
                     "build", str(IMAGE), "--name", "CliTheme",
                     "--resolution", "320x180", "--appstyle", "breeze",
+                    "--appstyle-icons-on-buttons", "hide",
+                    "--appstyle-icons-in-menus", "hide",
+                    "--appstyle-main-toolbar-label", "text-only",
+                    "--appstyle-secondary-toolbar-label", "below-icon",
+                    "--decoration", "plastik",
                     "--no-splash", "--splash-message", "Hi {name}",
-                    "--decoration-title-height", "25", "--cursor-color",
-                    "black", "--icons-theme", "breeze", "--quiet",
+                    "--cursor-color", "black", "--icons-theme", "breeze",
+                    "--quiet",
                 ])
                 self.assertEqual(code, 0)
                 theme_dir = temp / "library" / "CliTheme"
                 self.assertEqual(out.strip(), str(theme_dir))
                 manifest = read_manifest(theme_dir)
                 self.assertEqual(manifest["resolutions"], [[320, 180]])
-                self.assertEqual(manifest["options"]["appstyle"]["widget_style"],
-                                 "breeze")
+                self.assertEqual(manifest["options"]["appstyle"], {
+                    "widget_style": "breeze",
+                    "icons_on_buttons": "hide",
+                    "icons_in_menus": "hide",
+                    "main_toolbar_label": "text-only",
+                    "secondary_toolbar_label": "below-icon",
+                })
+                self.assertEqual(manifest["options"]["decoration"],
+                                 {"style": "plastik"})
                 self.assertEqual(manifest["options"]["cursors"]["color"],
                                  "black")
                 self.assertEqual(manifest["options"]["icons"]["theme"],
@@ -99,10 +111,21 @@ class CliTests(unittest.TestCase):
                             "com.kdethemegen.clitheme/contents/defaults").read_text()
                 self.assertIn("cursorTheme=breeze_cursors", defaults)
                 self.assertIn("[kdeglobals][Icons]\nTheme=breeze", defaults)
-                self.assertNotIn("splash", manifest["components"])
-                self.assertEqual(
-                    manifest["options"]["decoration"]["title_height"], 25
+                self.assertIn("widgetStyle=Breeze", defaults)
+                self.assertIn("ShowIconsOnPushButtons=false", defaults)
+                self.assertIn("ShowIconsInMenuItems=false", defaults)
+                self.assertIn("ToolButtonStyle=TextOnly", defaults)
+                self.assertIn("ToolButtonStyleOtherToolbars=TextUnderIcon",
+                              defaults)
+                self.assertIn(
+                    "[kwinrc][org.kde.kdecoration2]\n"
+                    "library=org.kde.kwin.aurorae\n"
+                    "theme=kwin4_decoration_qml_plastik",
+                    defaults,
                 )
+                self.assertNotIn("splash", manifest["components"])
+                self.assertEqual(manifest["options"]["decoration"]["style"],
+                                 "plastik")
 
                 code, out = self._run(["list"])
                 self.assertEqual(code, 0)
@@ -116,9 +139,12 @@ class CliTests(unittest.TestCase):
 
                 code, out = self._run(["regenerate", "CliTheme", "--quiet"])
                 self.assertEqual(code, 0)
+                regenerated = read_manifest(theme_dir)
                 self.assertEqual(
-                    read_manifest(theme_dir)["options"]["decoration"][
-                        "title_height"], 25
+                    regenerated["options"]["decoration"]["style"], "plastik"
+                )
+                self.assertEqual(
+                    regenerated["options"]["splash"]["message"], "Hi {name}"
                 )
 
                 code, out = self._run(["install", str(theme_dir),

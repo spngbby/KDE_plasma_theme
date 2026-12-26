@@ -44,11 +44,37 @@ Decisions:
       with flags generated from the option registry
 - [x] GUI rewrite: shared option controls, palette editor, preview pane
       (Desktop, Splash, Login, Palette), background workers
+- [x] Exposed all KDE Application Style settings (`appstyle.*`: widget style,
+      Show icons on buttons, Show icons in menus, Main toolbar label,
+      Secondary toolbar label) as dropdowns in the GUI and CLI flags; written
+      to Global Theme defaults (`kdeglobals`, `Toolbar style`) and applied
+      explicitly with `kwriteconfig6`
+- [x] Fixed Aurorae window decoration application on Plasma 6.8: Global Theme
+      defaults and explicit `kwinrc` writes now use
+      `library=org.kde.kwin.aurorae.v2` and
+      `theme=__aurorae__svg__<ThemeId>`; `kdeglobals` and `kwinrc` are backed
+      up before installation
+- [x] Replaced the 27 generated Aurorae tuning options and bundled Aurorae
+      template assets with one dynamic **Window decoration** dropdown listing
+      installed KWin decorations (Breeze, Plastik, and installed Aurorae/QML
+      themes) plus a **Get more…** button opening KDE's decoration downloader;
+      selection applies the matching plugin/theme keys to Global Theme
+      defaults and `kwinrc`
+- [x] Desktop preview responds to Application Style (Fusion/Breeze/Kvantum
+      widget styling, button and menu icons, main/secondary toolbar labels)
+      and window decoration selection (Breeze/Plastik/Aurorae mock styling
+      and caption); preview tests cover every choice
+- [x] Aurorae themes get per-theme previews: `<name>rc` layout (buttons,
+      alignment, title/button sizes, borders) and representative colors from
+      `decoration.svg` are applied instead of one generic Aurorae style
 - [x] Fixed GUI launch via `kdethemegen app` / `make run`: the CLI no longer
       forwards the `app` subcommand to GApplication as a file argument
 - [x] Packaging: `pyproject.toml`, PKGBUILD, desktop entry, `install.sh`,
       `bin/` wrappers, `.gitignore`, README, NOTICE
-- [x] 50 unit/integration tests passing (`make test`)
+- [x] Added playful vector app icon `packaging/icons/com.kdethemegen.ThemeGen.svg`
+      with rendered 16–512 PNG hicolor variants; desktop entry uses
+      `Icon=com.kdethemegen.ThemeGen` and the GTK app sets the default icon
+- [x] 56 unit/integration tests passing (`make test`)
 - [x] Wheel builds successfully (`python3 -m build --wheel --no-isolation`)
 - [x] Full theme built from `noi_goat.png`: `dist/NoiGoat`
       (colour scheme, Kvantum, Plasma style, decoration, wallpaper, splash,
@@ -62,7 +88,7 @@ Decisions:
 - [x] GUI: "Desktop layout" section with optional label, Back up now,
       snapshot list and Restore confirmation
 - [x] Layout tests (`tests/test_layout.py`) and full test suite passing
-      (50 tests)
+      (56 tests)
 - [x] Renamed app to KDE ThemeGen and all identifiers/paths from
       `kdathemegen`/`themegen` to `kdethemegen`: module package, CLI/GUI
       entry points (`kdethemegen`, `kdethemegen-app`), app ID

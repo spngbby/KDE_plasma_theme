@@ -60,10 +60,15 @@ class RealPlasmaEndToEndTests(unittest.TestCase):
         for expected in (
             "[kdeglobals][General]\nColorScheme=NoiGoat",
             "[kdeglobals][KDE]\nwidgetStyle=Fusion",
+            "ShowIconsOnPushButtons=true",
+            "ShowIconsInMenuItems=true",
+            "[kdeglobals][Toolbar style]\nToolButtonStyle=TextBesideIcon",
+            "ToolButtonStyleOtherToolbars=TextBesideIcon",
             "[kdeglobals][Icons]\nTheme=breeze-dark",
             "[kcminputrc][Mouse]\ncursorTheme=Breeze_Light",
             "[plasmarc][Theme]\nname=NoiGoat",
-            "[kwinrc][org.kde.kdecoration2]\nlibrary=org.kde.kwin.aurorae\ntheme=NoiGoat",
+            "[kwinrc][org.kde.kdecoration2]\nlibrary=org.kde.breeze\n"
+            "theme=Breeze",
             "[Wallpaper]\nImage=NoiGoat",
             "[ksplashrc][KSplash]\nTheme=com.kdethemegen.noigoat",
         ):
@@ -105,6 +110,41 @@ class RealPlasmaEndToEndTests(unittest.TestCase):
              "--key", "Theme", "breeze-dark"),
             commands,
         )
+        self.assertIn(
+            ("kwriteconfig6", "--file", "kdeglobals", "--group", "KDE",
+             "--key", "ShowIconsOnPushButtons", "true"),
+            commands,
+        )
+        self.assertIn(
+            ("kwriteconfig6", "--file", "kdeglobals", "--group", "KDE",
+             "--key", "ShowIconsInMenuItems", "true"),
+            commands,
+        )
+        self.assertIn(
+            ("kwriteconfig6", "--file", "kdeglobals",
+             "--group", "Toolbar style", "--key", "ToolButtonStyle",
+             "TextBesideIcon"),
+            commands,
+        )
+        self.assertIn(
+            ("kwriteconfig6", "--file", "kdeglobals",
+             "--group", "Toolbar style", "--key",
+             "ToolButtonStyleOtherToolbars", "TextBesideIcon"),
+            commands,
+        )
+        self.assertIn(
+            ("kwriteconfig6", "--file", "kwinrc",
+             "--group", "org.kde.kdecoration2", "--key", "library",
+             "org.kde.breeze"),
+            commands,
+        )
+        self.assertIn(
+            ("kwriteconfig6", "--file", "kwinrc",
+             "--group", "org.kde.kdecoration2", "--key", "theme",
+             "Breeze"),
+            commands,
+        )
+        self.assertNotIn("decoration", targets)
         self.assertIn("lookandfeel", targets)
         self.assertNotIn("icons", targets)
         self.assertNotIn("cursors", targets)

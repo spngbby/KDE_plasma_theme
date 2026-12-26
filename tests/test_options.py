@@ -1,8 +1,11 @@
 import unittest
 
+from kdethemegen.model.decorations import decoration_config
 from kdethemegen.model.options import (
     DecorationOptions,
     ThemeOptions,
+    appstyle_bool_value,
+    appstyle_toolbar_value,
     apply_updates,
     cursor_theme_name,
     get_option,
@@ -10,19 +13,38 @@ from kdethemegen.model.options import (
     option_specs,
     parse_resolution_text,
     parse_resolutions,
+    widget_style_name,
 )
 
 
 class OptionsTests(unittest.TestCase):
     def test_registry_paths_and_flags_are_unique(self):
         specs = option_specs()
-        self.assertGreater(len(specs), 25)
+        self.assertEqual(len(specs), 20)
         paths = [spec.path for spec in specs]
         self.assertEqual(len(paths), len(set(paths)))
         flags = [spec.flag for spec in specs if spec.cli]
         self.assertEqual(len(flags), len(set(flags)))
         by_path = {spec.path: spec for spec in specs}
         self.assertEqual(by_path["appstyle.widget_style"].flag, "--appstyle")
+        appstyle = {
+            path: spec for path, spec in by_path.items()
+            if path.startswith("appstyle.")
+        }
+        self.assertEqual(set(appstyle), {
+            "appstyle.widget_style",
+            "appstyle.icons_on_buttons",
+            "appstyle.icons_in_menus",
+            "appstyle.main_toolbar_label",
+            "appstyle.secondary_toolbar_label",
+        })
+        for spec in appstyle.values():
+            self.assertEqual(spec.kind, "choice")
+            self.assertEqual(
+                by_path[spec.path].choices, spec.choices
+            )
+            self.assertGreater(len(spec.choices), 1)
+        self.assertEqual(by_path["decoration.style"].flag, "--decoration")
         self.assertEqual(by_path["plasma.enabled"].flag, "--plasma-style")
         self.assertEqual(by_path["icons.theme"].flag, "--icons-theme")
         self.assertEqual(by_path["icons.theme"].choices, ("breeze-dark", "breeze"))
@@ -48,10 +70,12 @@ class OptionsTests(unittest.TestCase):
             "plasma.panel_alpha": 200,
             "plasma.panel_opacity": "bogus",
             "splash.message": "",
-            "decoration.button_size": 1,
-            "decoration.left_buttons": "ms",
-            "decoration.title_alignment": "LEFT",
+            "decoration.style": "PLASTIK",
             "appstyle.widget_style": "KVANTUM",
+            "appstyle.icons_on_buttons": "HIDE",
+            "appstyle.icons_in_menus": "BOGUS",
+            "appstyle.main_toolbar_label": "TEXT-ONLY",
+            "appstyle.secondary_toolbar_label": "BOGUS",
             "cursors.color": "BLACK",
             "icons.theme": "BREEZE",
         }).normalized()
@@ -60,12 +84,31 @@ class OptionsTests(unittest.TestCase):
         self.assertEqual(options.plasma.panel_alpha, 100)
         self.assertEqual(options.plasma.panel_opacity, "opaque")
         self.assertEqual(options.splash.message, "Starting {name}")
-        self.assertEqual(options.decoration.button_size, 4)
-        self.assertEqual(options.decoration.left_buttons, "MS")
-        self.assertEqual(options.decoration.title_alignment, "left")
+        self.assertEqual(options.decoration.style, "PLASTIK")
         self.assertEqual(options.appstyle.widget_style, "kvantum")
+        self.assertEqual(options.appstyle.icons_on_buttons, "hide")
+        self.assertEqual(options.appstyle.icons_in_menus, "show")
+        self.assertEqual(options.appstyle.main_toolbar_label, "text-only")
+        self.assertEqual(options.appstyle.secondary_toolbar_label,
+                         "beside-icons")
         self.assertEqual(options.cursors.color, "black")
         self.assertEqual(options.icons.theme, "breeze")
+
+    def test_appstyle_value_mapping(self):
+        self.assertEqual(widget_style_name("fusion"), "Fusion")
+        self.assertEqual(widget_style_name("KVANTUM"), "kvantum")
+        self.assertEqual(widget_style_name("unknown"), "Fusion")
+        self.assertEqual(appstyle_bool_value("show"), "true")
+        self.assertEqual(appstyle_bool_value("hide"), "false")
+        self.assertEqual(appstyle_bool_value("bogus"), "true")
+        self.assertEqual(appstyle_toolbar_value("none"), "NoText")
+        self.assertEqual(appstyle_toolbar_value("text-only"), "TextOnly")
+        self.assertEqual(appstyle_toolbar_value("beside-icons"),
+                         "TextBesideIcon")
+        self.assertEqual(appstyle_toolbar_value("below-icon"),
+                         "TextUnderIcon")
+        self.assertEqual(appstyle_toolbar_value("bogus"),
+                         "TextBesideIcon")
 
     def test_cursor_choice_defaults_white_and_maps_to_breeze(self):
         options = ThemeOptions().normalized()
@@ -85,7 +128,7 @@ class OptionsTests(unittest.TestCase):
         options = apply_updates(ThemeOptions(), {
             "appstyle.widget_style": "breeze",
             "icons.theme": "breeze",
-            "decoration.title_height": 30,
+            "decoration.style": "plastik",
             "plasma.panel_darken": 0.25,
         }).normalized()
         data = options.to_dict()
@@ -97,7 +140,7 @@ class OptionsTests(unittest.TestCase):
         self.assertEqual(again.resolutions, [(1280, 720), (320, 180)])
         self.assertEqual(again.palette, {"accent": "#112233"})
         self.assertEqual(again.icons.theme, "breeze")
-        self.assertEqual(again.decoration.title_height, 30)
+        self.assertEqual(again.decoration.style, "plastik")
         self.assertEqual(again.plasma.panel_darken, 0.25)
 
     def test_from_dict_ignores_unknown_keys_and_bad_resolutions(self):
@@ -109,19 +152,23 @@ class OptionsTests(unittest.TestCase):
         self.assertEqual(options.wallpaper.blur, 4)
         self.assertEqual(options.resolutions, [(640, 480)])
 
-    def test_decoration_rc_values(self):
-        values = DecorationOptions().normalized().rc_values()
-        self.assertEqual(values["TitleAlignment"], "Center")
-        self.assertEqual(values["DecorationPosition"], "0")
-        self.assertEqual(values["LeftButtons"], "MS")
-        self.assertEqual(values["RightButtons"], "HIAX")
-        self.assertEqual(values["Shadow"], "true")
-        moved = apply_updates(ThemeOptions(), {
-            "decoration.position": "left",
-            "decoration.shadow": False,
+    def test_decoration_choice_defaults_and_mapping(self):
+        self.assertEqual(DecorationOptions().normalized().style, "breeze")
+        options = apply_updates(ThemeOptions(), {
+            "decoration.style": "plastik",
         }).normalized()
-        self.assertEqual(moved.decoration.rc_values()["DecorationPosition"], "2")
-        self.assertEqual(moved.decoration.rc_values()["Shadow"], "false")
+        self.assertEqual(options.decoration.style, "plastik")
+        self.assertEqual(decoration_config("breeze"),
+                         ("org.kde.breeze", "Breeze"))
+        self.assertEqual(decoration_config("Plastik"),
+                         ("org.kde.kwin.aurorae",
+                          "kwin4_decoration_qml_plastik"))
+        self.assertEqual(
+            decoration_config("__aurorae__svg__Custom"),
+            ("org.kde.kwin.aurorae.v2", "__aurorae__svg__Custom"),
+        )
+        self.assertEqual(decoration_config("unknown"),
+                         ("org.kde.breeze", "Breeze"))
 
     def test_resolution_parsing(self):
         self.assertEqual(parse_resolutions(None), [(1920, 1080)])

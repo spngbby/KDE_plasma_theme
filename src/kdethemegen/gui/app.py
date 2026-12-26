@@ -9,7 +9,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-from gi.repository import Adw, Gio  # noqa: E402
+from gi.repository import Adw, Gio, Gtk  # noqa: E402
 
 from ..paths import migrate_legacy_paths  # noqa: E402
 from .window import ThemeGenWindow  # noqa: E402
@@ -31,6 +31,7 @@ class ThemeGenApplication(Adw.Application):
 
 def main(argv: list[str] | None = None) -> int:
     migrate_legacy_paths()
+    Gtk.Window.set_default_icon_name("com.kdethemegen.ThemeGen")
     app = ThemeGenApplication()
     # Never forward CLI subcommands (such as "app") to GApplication: it would
     # treat them as files to open and abort with "This application can not

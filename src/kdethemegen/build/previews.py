@@ -6,16 +6,24 @@ from pathlib import Path
 
 from ..imaging.ffmpeg import ImageRenderer
 from ..model import color as c
-from ..model.options import DecorationOptions, PlasmaOptions, ThemeOptions
+from ..model.decorations import (
+    BREEZE_LIBRARY,
+    PLASTIK_LIBRARY,
+    PLASTIK_THEME,
+    AuroraePreviewSpec,
+    decoration_config,
+    decoration_label,
+)
+from ..model.options import PlasmaOptions, ThemeOptions
 from ..model.palette import PALETTE_FIELDS, Palette
 
 _CSS_TEMPLATE = """
 .tg-wall { background-color: __background__; }
 .tg-dim { background-color: __dim__; }
-.tg-window { background-color: __surface__; border-style: solid; border-color: __surface_alt__; border-left-width: __border_left__px; border-right-width: __border_right__px; border-bottom-width: __border_bottom__px; border-top-width: 1px; border-radius: 10px; }
-.tg-titlebar { background-color: __header__; border-radius: 10px 10px 0 0; padding: 6px 8px; min-height: __title_height__px; }
+.tg-window { background-color: __surface__; border-style: solid; border-color: __surface_alt__; border-left-width: 1px; border-right-width: 1px; border-bottom-width: 4px; border-top-width: 1px; border-radius: 10px; }
+.tg-titlebar { background-color: __header__; border-radius: 10px 10px 0 0; padding: 6px 8px; min-height: 16px; }
 .tg-title { color: __text__; font-weight: 700; font-size: 11px; }
-.tg-winbtn { min-width: __button_size__px; min-height: __button_size__px; border-radius: __button_radius__px; background-color: __button__; color: __text_muted__; font-size: 8px; }
+.tg-winbtn { min-width: 22px; min-height: 22px; border-radius: 11px; background-color: __button__; color: __text_muted__; font-size: 8px; }
 .tg-close { background-color: __accent__; color: __accent_text__; }
 .tg-sidebar { background-color: __surface_alt__; border-radius: 0 0 0 10px; padding: 8px; }
 .tg-row { color: __text__; padding: 3px 6px; border-radius: 5px; font-size: 10px; }
@@ -40,6 +48,122 @@ _CSS_TEMPLATE = """
 .tg-swatch { border-radius: 5px; border: 1px solid __surface_alt__; }
 .tg-role { color: __text__; font-size: 9px; }
 .tg-hex { color: __text_muted__; font-size: 9px; }
+.tg-caption { color: __text__; background-color: rgba(0, 0, 0, 0.5); border-radius: 8px; padding: 4px 10px; font-size: 10px; }
+.tg-menu-row { padding: 2px 0; }
+.tg-menu-item { color: __text__; font-size: 9px; }
+.tg-toolbar-row { padding: 2px 0; }
+.tg-toolbar-item { color: __text__; font-size: 9px; }
+.tg-app-fusion .tg-view { background-color: __surface_alt__; }
+.tg-app-fusion .tg-button, .tg-app-fusion .tg-button-accent, .tg-app-fusion .tg-entry, .tg-app-fusion .tg-row { border-radius: 2px; }
+.tg-app-breeze .tg-view { background-color: __surface__; }
+.tg-app-breeze .tg-button, .tg-app-breeze .tg-button-accent, .tg-app-breeze .tg-entry { border-radius: 7px; }
+.tg-app-breeze .tg-row-active { border-radius: 6px; }
+.tg-app-kvantum .tg-view { background-color: __background__; }
+.tg-app-kvantum .tg-button { border-radius: 9px; border: 1px solid __accent__; background-color: __surface_alt__; }
+.tg-app-kvantum .tg-button-accent { border-radius: 9px; border: 2px solid __text__; }
+.tg-app-kvantum .tg-entry { border: 2px solid __accent__; border-radius: 8px; }
+.tg-deco-breeze { border-radius: 12px; border-color: __surface_alt__; }
+.tg-deco-breeze .tg-titlebar { border-radius: 12px 12px 0 0; background-color: __header__; }
+.tg-deco-breeze .tg-winbtn { border-radius: 9999px; }
+.tg-deco-breeze .tg-close { background-color: __accent__; }
+.tg-deco-plastik { border-radius: 2px; border-left-width: 2px; border-right-width: 2px; border-bottom-width: 5px; border-top-width: 2px; border-color: __button__; }
+.tg-deco-plastik .tg-titlebar { border-radius: 0; background-color: __button__; border-bottom: 1px solid __surface_alt__; }
+.tg-deco-plastik .tg-winbtn { border-radius: 2px; background-color: __surface_alt__; color: __text__; }
+.tg-deco-plastik .tg-close { background-color: __accent__; }
+.tg-deco-aurorae { border-radius: 10px; border-color: __accent__; }
+.tg-deco-aurorae .tg-titlebar { border-bottom: 2px solid __accent__; }
+.tg-deco-aurorae .tg-winbtn { border-radius: 6px; }
+"""
+
+APPSTYLE_LABELS = {
+    "fusion": "Fusion",
+    "breeze": "Breeze",
+    "kvantum": "Kvantum",
+}
+
+APPSTYLE_CLASSES = {
+    "fusion": "tg-app-fusion",
+    "breeze": "tg-app-breeze",
+    "kvantum": "tg-app-kvantum",
+}
+
+TOOLBAR_LAYOUTS = {
+    "none": (True, False, False),
+    "text-only": (False, True, False),
+    "beside-icons": (True, True, False),
+    "below-icon": (True, True, True),
+}
+
+
+def appstyle_label(style: str) -> str:
+    cleaned = str(style or "").strip().lower()
+    return APPSTYLE_LABELS.get(cleaned, APPSTYLE_LABELS["fusion"])
+
+
+def appstyle_class(style: str) -> str:
+    cleaned = str(style or "").strip().lower()
+    return APPSTYLE_CLASSES.get(cleaned, APPSTYLE_CLASSES["fusion"])
+
+
+def decoration_class(style: str) -> str:
+    library, theme = decoration_config(style)
+    if library == BREEZE_LIBRARY:
+        return "tg-deco-breeze"
+    if library == PLASTIK_LIBRARY and theme == PLASTIK_THEME:
+        return "tg-deco-plastik"
+    return "tg-deco-aurorae"
+
+
+def toolbar_layout(choice: str) -> tuple[bool, bool, bool]:
+    """Return (show_icon, show_text, vertical) for a toolbar label choice."""
+
+    cleaned = str(choice or "").strip().lower()
+    return TOOLBAR_LAYOUTS.get(cleaned, TOOLBAR_LAYOUTS["beside-icons"])
+
+
+def decoration_display_name(style: str) -> str:
+    return decoration_label(style)
+
+
+def aurorae_preview_css(spec: AuroraePreviewSpec, palette: Palette) -> str:
+    hexes = palette.as_hex()
+    accent = (
+        c.to_hex(spec.accent_color) if spec.accent_color
+        else hexes["accent"]
+    )
+    titlebar = (
+        c.to_hex(spec.background_color) if spec.background_color
+        else hexes["header"]
+    )
+    title_text = (
+        c.to_hex(spec.active_text_color) if spec.active_text_color
+        else hexes["text"]
+    )
+    if spec.background_color:
+        button = c.to_hex(c.mix(spec.background_color, (255, 255, 255), 0.12))
+    else:
+        button = hexes["button"]
+    radius = max(2, min(spec.button_width, spec.button_height) // 2)
+    return f"""
+.tg-deco-aurorae {{
+    border-left-width: {spec.border_left}px;
+    border-right-width: {spec.border_right}px;
+    border-bottom-width: {spec.border_bottom}px;
+    border-color: {accent};
+}}
+.tg-deco-aurorae .tg-titlebar {{
+    background-color: {titlebar};
+    border-bottom: 1px solid {accent};
+}}
+.tg-deco-aurorae .tg-title {{ color: {title_text}; }}
+.tg-deco-aurorae .tg-winbtn {{
+    min-width: {spec.button_width}px;
+    min-height: {spec.button_height}px;
+    border-radius: {radius}px;
+    background-color: {button};
+    color: {title_text};
+}}
+.tg-deco-aurorae .tg-close {{ background-color: {accent}; }}
 """
 
 
@@ -48,12 +172,10 @@ def _rgb_no_alpha(rgb: tuple[int, int, int]) -> str:
 
 
 def build_css(palette: Palette,
-              decoration: DecorationOptions | None = None,
               plasma: PlasmaOptions | None = None,
               *, panel_alpha: float | None = None,
               panel_darken: float | None = None) -> str:
     hexes = palette.as_hex()
-    deco = (decoration or DecorationOptions()).normalized()
     plasma = (plasma or PlasmaOptions()).normalized()
     alpha = plasma.panel_alpha if panel_alpha is None else panel_alpha
     darken = plasma.panel_darken if panel_darken is None else panel_darken
@@ -66,12 +188,6 @@ def build_css(palette: Palette,
                       f"rgba({_rgb_no_alpha(palette.background)}, 0.35)")
     css = css.replace("__panel__",
                       f"rgba({_rgb_no_alpha(panel_rgb)}, {alpha:.2f})")
-    css = css.replace("__border_left__", str(deco.border_left))
-    css = css.replace("__border_right__", str(deco.border_right))
-    css = css.replace("__border_bottom__", str(deco.border_bottom))
-    css = css.replace("__button_size__", str(deco.button_size))
-    css = css.replace("__button_radius__", str(max(2, deco.button_size // 2)))
-    css = css.replace("__title_height__", str(deco.title_height))
     swatches = "\n".join(
         f".tg-swatch-{name} {{ background-color: {hexes[name]}; }}"
         for name in PALETTE_FIELDS

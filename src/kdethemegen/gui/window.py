@@ -307,7 +307,7 @@ class ThemeGenWindow(Adw.ApplicationWindow):
         palette = self._current_palette()
         options = self._controls_options()
         self.css_provider.load_from_string(build_css(
-            palette, options.decoration, options.plasma
+            palette, options.plasma
         ))
         self.preview.update_palette_labels(palette.as_hex())
 
@@ -317,8 +317,8 @@ class ThemeGenWindow(Adw.ApplicationWindow):
         self.preview.update_structure(
             self.name_row.get_text(),
             message,
-            options.decoration,
-            options.plasma.enabled,
+            options,
+            self._current_palette(),
         )
 
     def _on_color_changed(self, _button, _pspec, _name: str) -> None:

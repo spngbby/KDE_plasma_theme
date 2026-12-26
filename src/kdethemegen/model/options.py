@@ -161,111 +161,82 @@ class AppStyleOptions:
         choices=("fusion", "breeze", "kvantum"), flag="--appstyle",
         help="widget style recorded in the Global Theme",
     )
+    icons_on_buttons: str = opt(
+        "show", label="Show icons on buttons", kind="choice",
+        choices=("show", "hide"),
+        flag="--appstyle-icons-on-buttons",
+        help="show icons on push buttons",
+    )
+    icons_in_menus: str = opt(
+        "show", label="Show icons in menus", kind="choice",
+        choices=("show", "hide"), flag="--appstyle-icons-in-menus",
+        help="show icons in menus",
+    )
+    main_toolbar_label: str = opt(
+        "beside-icons", label="Main toolbar label", kind="choice",
+        choices=("none", "text-only", "beside-icons", "below-icon"),
+        flag="--appstyle-main-toolbar-label",
+        help="default label position for main toolbar buttons",
+    )
+    secondary_toolbar_label: str = opt(
+        "beside-icons", label="Secondary toolbar label", kind="choice",
+        choices=("none", "text-only", "beside-icons", "below-icon"),
+        flag="--appstyle-secondary-toolbar-label",
+        help="default label position for secondary toolbar buttons",
+    )
 
     def normalized(self) -> "AppStyleOptions":
         return _normalize_dataclass(self)
 
 
-ALIGNMENTS = ("left", "center", "right")
-VERTICAL_ALIGNMENTS = ("top", "center", "bottom")
-POSITIONS = ("top", "bottom", "left", "right")
+WIDGET_STYLES = {
+    "fusion": "Fusion",
+    "breeze": "Breeze",
+    "kvantum": "kvantum",
+}
+
+APPSTYLE_ICON_VALUES = {
+    "show": "true",
+    "hide": "false",
+}
+
+APPSTYLE_TOOLBAR_VALUES = {
+    "none": "NoText",
+    "text-only": "TextOnly",
+    "beside-icons": "TextBesideIcon",
+    "below-icon": "TextUnderIcon",
+}
+
+
+def widget_style_name(style: str) -> str:
+    """Map the widget-style choice to the KDE widgetStyle value."""
+
+    return WIDGET_STYLES.get(str(style or "").strip().lower(),
+                             WIDGET_STYLES["fusion"])
+
+
+def appstyle_bool_value(choice: str) -> str:
+    """Map a show/hide dropdown choice to a KDE boolean string."""
+
+    return APPSTYLE_ICON_VALUES.get(str(choice or "").strip().lower(), "true")
+
+
+def appstyle_toolbar_value(choice: str) -> str:
+    """Map a toolbar-label dropdown choice to the KDE ToolButtonStyle key."""
+
+    return APPSTYLE_TOOLBAR_VALUES.get(str(choice or "").strip().lower(),
+                                       "TextBesideIcon")
 
 
 @dataclass
 class DecorationOptions:
-    title_alignment: str = opt(
-        "center", label="Title alignment", kind="choice",
-        choices=ALIGNMENTS,
+    style: str = opt(
+        "breeze", label="Window decoration", flag="--decoration",
+        help="installed KWin decoration: breeze, plastik, or an Aurorae ID",
     )
-    title_vertical_alignment: str = opt(
-        "center", label="Title vertical alignment", kind="choice",
-        choices=VERTICAL_ALIGNMENTS,
-    )
-    position: str = opt(
-        "top", label="Decoration position", kind="choice", choices=POSITIONS,
-    )
-    left_buttons: str = opt("MS", label="Left buttons")
-    right_buttons: str = opt("HIAX", label="Right buttons")
-    button_size: int = opt(22, label="Button size", minimum=4, maximum=64)
-    button_spacing: int = opt(2, label="Button spacing", minimum=0, maximum=32)
-    button_margin_top: int = opt(0, label="Button margin top", minimum=0,
-                                 maximum=64)
-    explicit_button_spacer: int = opt(10, label="Explicit button spacer",
-                                      minimum=0, maximum=64)
-    title_height: int = opt(16, label="Title height", minimum=0, maximum=64)
-    border_bottom: int = opt(4, label="Bottom border", minimum=0, maximum=32)
-    border_left: int = opt(1, label="Left border", minimum=0, maximum=32)
-    border_right: int = opt(1, label="Right border", minimum=0, maximum=32)
-    padding_bottom: int = opt(67, label="Padding bottom", minimum=0,
-                              maximum=999)
-    padding_left: int = opt(54, label="Padding left", minimum=0, maximum=999)
-    padding_right: int = opt(54, label="Padding right", minimum=0, maximum=999)
-    padding_top: int = opt(44, label="Padding top", minimum=0, maximum=999)
-    title_border_left: int = opt(1, label="Title border left", minimum=0,
-                                 maximum=64)
-    title_border_right: int = opt(1, label="Title border right", minimum=0,
-                                  maximum=64)
-    title_edge_bottom: int = opt(2, label="Title edge bottom", minimum=0,
-                                 maximum=64)
-    title_edge_bottom_maximized: int = opt(
-        2, label="Title edge bottom (maximized)", minimum=0, maximum=64)
-    title_edge_left: int = opt(3, label="Title edge left", minimum=0,
-                               maximum=64)
-    title_edge_left_maximized: int = opt(
-        3, label="Title edge left (maximized)", minimum=0, maximum=64)
-    title_edge_right: int = opt(3, label="Title edge right", minimum=0,
-                                maximum=64)
-    title_edge_right_maximized: int = opt(
-        3, label="Title edge right (maximized)", minimum=0, maximum=64)
-    title_edge_top: int = opt(3, label="Title edge top", minimum=0,
-                              maximum=64)
-    title_edge_top_maximized: int = opt(
-        3, label="Title edge top (maximized)", minimum=0, maximum=64)
-    shadow: bool = opt(True, label="Window shadow")
-    animation: bool = opt(False, label="Animate buttons")
-    use_text_shadow: bool = opt(False, label="Text shadow")
 
     def normalized(self) -> "DecorationOptions":
-        settings = _normalize_dataclass(self)
-        settings.left_buttons = settings.left_buttons.upper()
-        settings.right_buttons = settings.right_buttons.upper()
-        return settings
-
-    def rc_values(self) -> dict[str, str]:
-        d = self.normalized()
-        return {
-            "TitleAlignment": d.title_alignment.title(),
-            "TitleVerticalAlignment": d.title_vertical_alignment.title(),
-            "DecorationPosition": str(POSITIONS.index(d.position)),
-            "LeftButtons": d.left_buttons,
-            "RightButtons": d.right_buttons,
-            "ButtonWidth": str(d.button_size),
-            "ButtonHeight": str(d.button_size),
-            "ButtonSpacing": str(d.button_spacing),
-            "ButtonMarginTop": str(d.button_margin_top),
-            "ExplicitButtonSpacer": str(d.explicit_button_spacer),
-            "TitleHeight": str(d.title_height),
-            "BorderBottom": str(d.border_bottom),
-            "BorderLeft": str(d.border_left),
-            "BorderRight": str(d.border_right),
-            "PaddingBottom": str(d.padding_bottom),
-            "PaddingLeft": str(d.padding_left),
-            "PaddingRight": str(d.padding_right),
-            "PaddingTop": str(d.padding_top),
-            "TitleBorderLeft": str(d.title_border_left),
-            "TitleBorderRight": str(d.title_border_right),
-            "TitleEdgeBottom": str(d.title_edge_bottom),
-            "TitleEdgeBottomMaximized": str(d.title_edge_bottom_maximized),
-            "TitleEdgeLeft": str(d.title_edge_left),
-            "TitleEdgeLeftMaximized": str(d.title_edge_left_maximized),
-            "TitleEdgeRight": str(d.title_edge_right),
-            "TitleEdgeRightMaximized": str(d.title_edge_right_maximized),
-            "TitleEdgeTop": str(d.title_edge_top),
-            "TitleEdgeTopMaximized": str(d.title_edge_top_maximized),
-            "Shadow": "true" if d.shadow else "false",
-            "Animation": "1" if d.animation else "0",
-            "UseTextShadow": "true" if d.use_text_shadow else "false",
-        }
+        return _normalize_dataclass(self)
 
 
 # Nested option groups: path prefix, GUI group title, dataclass.

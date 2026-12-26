@@ -1,9 +1,10 @@
 # KDE ThemeGen
 
 Turn one image into a complete KDE Plasma 6 dark Global Theme: colour scheme,
-application style (Kvantum), Plasma style, window decoration, icon theme
-choice (Breeze Dark or Breeze), pointer colour (Breeze Light/white or Breeze
-Dark/black), wallpaper, splash screen, and optional login-screen wallpaper.
+application style (Kvantum), Plasma style, installed window decoration choice
+(Breeze, Plastik, or an installed Aurorae theme), icon theme choice (Breeze
+Dark or Breeze), pointer colour (Breeze Light/white or Breeze Dark/black),
+wallpaper, splash screen, and optional login-screen wallpaper.
 
 Built for CachyOS with KDE Plasma 6.
 
@@ -31,17 +32,23 @@ pacman. Run it again after changing the code. To remove it:
 sudo pacman -R kdethemegen
 ```
 
-This installs `kdethemegen` (command line), `kdethemegen-app` (window), and the
-"KDE ThemeGen" menu entry.
+This installs `kdethemegen` (command line), `kdethemegen-app` (window), the
+"KDE ThemeGen" menu entry, and its lighter playful app icon
+(`com.kdethemegen.ThemeGen`, installed in the hicolor icon theme).
 
 ## Use the app
 
 1. Open "KDE ThemeGen" from the application menu.
 2. Choose an image. Its filename fills in the theme name; the palette is
    extracted automatically and any swatch can be overridden.
-3. Adjust options (application style, wallpaper, Plasma style, icons, pointer
-   colour, splash, login wallpaper, window decoration). Previews follow the
-   settings.
+3. Adjust options (application style widget style, icons on buttons/menus,
+   toolbar labels, wallpaper, Plasma style, icons, pointer colour, splash,
+   login wallpaper, window decoration). The window-decoration dropdown lists
+   installed decorations and includes **Get more…** to open KDE's decoration
+   downloader. The Desktop preview reflects the chosen application style
+   (Fusion/Breeze/Kvantum), button and menu icons, toolbar label positions,
+   and window decoration. Aurorae themes use their own rc layout (buttons,
+   alignment, title/button sizes) and colors extracted from `decoration.svg`.
 4. Click **Generate theme**. The complete theme is saved to your library
    (default `dist/` in a checkout, otherwise
    `~/.local/share/kdethemegen/library`).
@@ -98,7 +105,6 @@ The generated theme is a self-contained directory:
 
 - `colorscheme/<Name>.colors`
 - `kvantum/<Name>` (recoloured Kvantum theme)
-- `aurorae/<Name>` (window decoration)
 - `plasma/<Name>` (Plasma desktop style with palette panel backgrounds)
 - `wallpaper/<Name>` (multi-resolution)
 - `look-and-feel/com.kdethemegen.<name>` (Global Theme package with defaults,
@@ -108,7 +114,15 @@ The generated theme is a self-contained directory:
 
 Installing copies these into standard user locations and applies the Global
 Theme via `lookandfeeltool -a com.kdethemegen.<name>`, followed by explicit
-per-component commands for settings KDE might not apply itself. When a theme
+per-component commands for settings KDE might not apply itself. The window
+decoration dropdown lists installed KWin decorations and passes the selected
+one through to KWin: Breeze uses `library=org.kde.breeze`, `theme=Breeze`;
+Plastik uses `library=org.kde.kwin.aurorae`,
+`theme=kwin4_decoration_qml_plastik`; installed Aurorae themes use
+`library=org.kde.kwin.aurorae.v2` with `theme=__aurorae__svg__<ThemeDir>`.
+These values are written to the Global Theme defaults and explicitly to
+`kwinrc`; **Get more…** opens KDE's window-decoration downloader so newly
+installed themes appear in the dropdown. When a theme
 has a wallpaper, both the desktop wallpaper and the lock-screen wallpaper
 (`~/.config/kscreenlockerrc`, greeter `Image` and `PreviewImage`) are set to
 it.
@@ -116,6 +130,18 @@ it.
 Kvantum is generated for every theme; select **Application style → Kvantum**
 (CLI `--appstyle kvantum`) to make it the active widget style. Fusion is the
 default.
+
+The **Application style** section exposes the KDE Application Style settings
+as dropdowns: Application style, Show icons on buttons, Show icons in menus,
+Main toolbar label and Secondary toolbar label. They map to the CLI flags
+`--appstyle`, `--appstyle-icons-on-buttons`, `--appstyle-icons-in-menus`,
+`--appstyle-main-toolbar-label` and `--appstyle-secondary-toolbar-label`
+(choices `show`/`hide`, and `none`/`text-only`/`beside-icons`/`below-icon`).
+They are written to the Global Theme defaults under `[kdeglobals][KDE]`
+(`widgetStyle`, `ShowIconsOnPushButtons`, `ShowIconsInMenuItems`) and
+`[kdeglobals][Toolbar style]` (`ToolButtonStyle`,
+`ToolButtonStyleOtherToolbars`), and applied explicitly with
+`kwriteconfig6`.
 
 ### Icon theme
 

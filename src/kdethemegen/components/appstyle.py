@@ -8,16 +8,15 @@ from pathlib import Path
 
 from ..build.context import BuildContext
 from ..model import color as c
+from ..model.options import (
+    appstyle_bool_value,
+    appstyle_toolbar_value,
+    widget_style_name,
+)
 from ..model.palette import Palette
 from .base import ComponentResult, ThemeComponent
 
 HEX_RE = re.compile(r"#([0-9a-fA-F]{6})([0-9a-fA-F]{2})?")
-
-WIDGET_STYLES = {
-    "fusion": "Fusion",
-    "breeze": "Breeze",
-    "kvantum": "kvantum",
-}
 
 
 def tonal_map(rgb: tuple[int, int, int], palette: Palette) -> tuple[int, int, int]:
@@ -119,11 +118,31 @@ class AppStyleComponent(ThemeComponent):
         rel = f"kvantum/{ctx.theme_id}"
         build_kvantum(ctx.paths.templates, ctx.out / rel, ctx.theme_id,
                       ctx.palette)
-        style = WIDGET_STYLES[ctx.options.appstyle.widget_style]
+        style_options = ctx.options.appstyle.normalized()
+        style = widget_style_name(style_options.widget_style)
+        defaults = [
+            ("kdeglobals][KDE", {
+                "widgetStyle": style,
+                "ShowIconsOnPushButtons": appstyle_bool_value(
+                    style_options.icons_on_buttons
+                ),
+                "ShowIconsInMenuItems": appstyle_bool_value(
+                    style_options.icons_in_menus
+                ),
+            }),
+            ("kdeglobals][Toolbar style", {
+                "ToolButtonStyle": appstyle_toolbar_value(
+                    style_options.main_toolbar_label
+                ),
+                "ToolButtonStyleOtherToolbars": appstyle_toolbar_value(
+                    style_options.secondary_toolbar_label
+                ),
+            }),
+        ]
         return ComponentResult(
             id=self.id,
             kind=self.kind,
             name=ctx.theme_id,
             path=rel,
-            defaults=[("kdeglobals][KDE", {"widgetStyle": style})],
+            defaults=defaults,
         )

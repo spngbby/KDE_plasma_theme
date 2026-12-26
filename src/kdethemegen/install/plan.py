@@ -5,8 +5,15 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from ..model.decorations import decoration_config
 from ..model.manifest import read_manifest
-from ..model.options import cursor_theme_name, icon_theme_name
+from ..model.options import (
+    appstyle_bool_value,
+    appstyle_toolbar_value,
+    cursor_theme_name,
+    icon_theme_name,
+    widget_style_name,
+)
 from .login import LoginPlan, build_login_plan
 
 
@@ -69,7 +76,7 @@ def _destination(home: Path, kind: str, name: str) -> Path | None:
         return home / ".local" / "share" / "plasma" / "look-and-feel" / name
     if kind == "kvantum":
         return home / ".config" / "Kvantum" / name
-    if kind == "embedded":
+    if kind in ("embedded", "decoration"):
         return None
     raise ValueError(f"unknown component kind: {kind}")
 
@@ -128,6 +135,44 @@ def build_plan(theme_dir: Path | str, *, home: Path | str | None = None,
     # Apply order: Global Theme first, then explicit per-component commands so
     # every setting is applied even if lookandfeeltool skips one.
     plan.commands.append(PlanCommand(("lookandfeeltool", "-a", lfid)))
+    plan.commands.append(PlanCommand((
+        "kwriteconfig6", "--file", "kdeglobals", "--group", "KDE",
+        "--key", "widgetStyle", widget_style_name(appstyle.get("widget_style")),
+    )))
+    plan.commands.append(PlanCommand((
+        "kwriteconfig6", "--file", "kdeglobals", "--group", "KDE",
+        "--key", "ShowIconsOnPushButtons",
+        appstyle_bool_value(appstyle.get("icons_on_buttons")),
+    )))
+    plan.commands.append(PlanCommand((
+        "kwriteconfig6", "--file", "kdeglobals", "--group", "KDE",
+        "--key", "ShowIconsInMenuItems",
+        appstyle_bool_value(appstyle.get("icons_in_menus")),
+    )))
+    plan.commands.append(PlanCommand((
+        "kwriteconfig6", "--file", "kdeglobals", "--group", "Toolbar style",
+        "--key", "ToolButtonStyle",
+        appstyle_toolbar_value(appstyle.get("main_toolbar_label")),
+    )))
+    plan.commands.append(PlanCommand((
+        "kwriteconfig6", "--file", "kdeglobals", "--group", "Toolbar style",
+        "--key", "ToolButtonStyleOtherToolbars",
+        appstyle_toolbar_value(appstyle.get("secondary_toolbar_label")),
+    )))
+    decoration = options.get("decoration") or {}
+    decoration_library, decoration_theme = decoration_config(
+        decoration.get("style")
+    )
+    plan.commands.append(PlanCommand((
+        "kwriteconfig6", "--file", "kwinrc",
+        "--group", "org.kde.kdecoration2", "--key", "library",
+        decoration_library,
+    )))
+    plan.commands.append(PlanCommand((
+        "kwriteconfig6", "--file", "kwinrc",
+        "--group", "org.kde.kdecoration2", "--key", "theme",
+        decoration_theme,
+    )))
     if "colors" in targets:
         plan.commands.append(PlanCommand((
             "plasma-apply-colorscheme", str(targets["colors"]),
@@ -185,4 +230,8 @@ def build_plan(theme_dir: Path | str, *, home: Path | str | None = None,
         ("qdbus6", "org.kde.KWin", "/KWin", "reconfigure"),
         alternates=(("qdbus", "org.kde.KWin", "/KWin", "reconfigure"),),
     ))
+    plan.config_backups.extend([
+        home / ".config" / "kdeglobals",
+        home / ".config" / "kwinrc",
+    ])
     return plan

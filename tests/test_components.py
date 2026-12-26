@@ -32,12 +32,18 @@ class BuildPipelineTests(unittest.TestCase):
             defaults = (lf / "contents" / "defaults").read_text()
             for line in (
                 "ColorScheme=MyTheme", "widgetStyle=Fusion",
-                "theme=MyTheme", "name=MyTheme", "Theme=breeze-dark",
+                "ShowIconsOnPushButtons=true", "ShowIconsInMenuItems=true",
+                "ToolButtonStyle=TextBesideIcon",
+                "ToolButtonStyleOtherToolbars=TextBesideIcon",
+                "[kwinrc][org.kde.kdecoration2]\n"
+                "library=org.kde.breeze\ntheme=Breeze",
+                "name=MyTheme",
+                "Theme=breeze-dark",
                 "cursorTheme=Breeze_Light", "Image=MyTheme",
                 "Theme=com.kdethemegen.mytheme",
-                "library=org.kde.kwin.aurorae",
             ):
                 self.assertIn(line, defaults)
+            self.assertFalse((theme / "aurorae").exists())
             metadata = json.loads((lf / "metadata.json").read_text())
             self.assertEqual(metadata["KPackageStructure"], "Plasma/LookAndFeel")
             self.assertEqual(metadata["KPlugin"]["Id"], "com.kdethemegen.mytheme")
@@ -55,9 +61,12 @@ class BuildPipelineTests(unittest.TestCase):
                 Path(temp), "Custom",
                 **{
                     "appstyle.widget_style": "breeze",
+                    "appstyle.icons_on_buttons": "hide",
+                    "appstyle.icons_in_menus": "hide",
+                    "appstyle.main_toolbar_label": "text-only",
+                    "appstyle.secondary_toolbar_label": "below-icon",
                     "splash.message": "Hello {name}",
-                    "decoration.title_height": 33,
-                    "decoration.position": "bottom",
+                    "decoration.style": "plastik",
                     "plasma.panel_alpha": 50,
                     "plasma.panel_darken": 0.2,
                 },
@@ -65,16 +74,26 @@ class BuildPipelineTests(unittest.TestCase):
             lf = theme / "look-and-feel/com.kdethemegen.custom"
             defaults = (lf / "contents/defaults").read_text()
             self.assertIn("widgetStyle=Breeze", defaults)
+            self.assertIn("ShowIconsOnPushButtons=false", defaults)
+            self.assertIn("ShowIconsInMenuItems=false", defaults)
+            self.assertIn("ToolButtonStyle=TextOnly", defaults)
+            self.assertIn("ToolButtonStyleOtherToolbars=TextUnderIcon",
+                          defaults)
+            self.assertIn(
+                "[kwinrc][org.kde.kdecoration2]\n"
+                "library=org.kde.kwin.aurorae\n"
+                "theme=kwin4_decoration_qml_plastik",
+                defaults,
+            )
             qml = (lf / "contents/splash/Splash.qml").read_text()
             self.assertIn('"Hello Custom"', qml)
-            rc = (theme / "aurorae/Custom/Customrc").read_text()
-            self.assertIn("TitleHeight=33", rc)
-            self.assertIn("DecorationPosition=1", rc)
             panel = (theme / "plasma/Custom/widgets/panel-background.svg").read_text()
             self.assertIn('opacity="0.50"', panel)
             manifest = json.loads((theme / "manifest.json").read_text())
             self.assertEqual(manifest["options"]["splash"]["message"],
                              "Hello {name}")
+            self.assertEqual(manifest["options"]["decoration"]["style"],
+                             "plastik")
 
     def test_disabled_components_are_skipped_with_fallbacks(self):
         with tempfile.TemporaryDirectory() as temp:

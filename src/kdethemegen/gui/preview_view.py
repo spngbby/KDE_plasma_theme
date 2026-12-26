@@ -11,8 +11,17 @@ gi.require_version("Adw", "1")
 
 from gi.repository import Gdk, Gtk
 
-from ..model.options import DecorationOptions, PlasmaOptions
-from ..model.palette import PALETTE_FIELDS, PALETTE_LABELS
+from ..build.previews import (
+    appstyle_class,
+    appstyle_label,
+    aurorae_preview_css,
+    decoration_class,
+    decoration_display_name,
+    toolbar_layout,
+)
+from ..model.decorations import aurorae_preview_spec
+from ..model.options import ThemeOptions
+from ..model.palette import PALETTE_FIELDS, PALETTE_LABELS, Palette
 
 DEFAULT_PALETTE_HEX = {
     "background": "#323231",
@@ -38,6 +47,13 @@ class PreviewView(Gtk.ScrolledWindow):
         self.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         self.pictures: dict[str, Gtk.Picture] = {}
         self.swatch_labels: dict[str, Gtk.Label] = {}
+        self.deco_css_provider = Gtk.CssProvider()
+        display = Gdk.Display.get_default()
+        if display is not None:
+            Gtk.StyleContext.add_provider_for_display(
+                display, self.deco_css_provider,
+                Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1,
+            )
 
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         outer.set_margin_top(12)
@@ -77,10 +93,10 @@ class PreviewView(Gtk.ScrolledWindow):
             picture.set_size_request(-1, height)
         return picture, Gtk.Box()
 
-    def _wallpaper_box(self, kind: str) -> Gtk.Box:
+    def _wallpaper_box(self, kind: str, height: int = 270) -> Gtk.Box:
         wall = Gtk.Box()
         wall.add_css_class("tg-wall")
-        wall.set_size_request(-1, 270)
+        wall.set_size_request(-1, height)
         picture = Gtk.Picture()
         picture.set_content_fit(Gtk.ContentFit.COVER)
         picture.set_can_shrink(True)
@@ -92,15 +108,21 @@ class PreviewView(Gtk.ScrolledWindow):
 
     def _desktop_preview(self) -> Gtk.Overlay:
         overlay = Gtk.Overlay()
-        overlay.set_child(self._wallpaper_box("wallpaper"))
+        overlay.set_child(self._wallpaper_box("wallpaper", 350))
         mock = self._window_mock()
         mock.set_halign(Gtk.Align.CENTER)
         mock.set_valign(Gtk.Align.CENTER)
-        mock.set_margin_top(24)
+        mock.set_margin_top(44)
         mock.set_margin_bottom(56)
         overlay.add_overlay(mock)
         self.preview_panel = self._panel_mock()
         overlay.add_overlay(self.preview_panel)
+        self.preview_caption = Gtk.Label()
+        self.preview_caption.add_css_class("tg-caption")
+        self.preview_caption.set_halign(Gtk.Align.CENTER)
+        self.preview_caption.set_valign(Gtk.Align.START)
+        self.preview_caption.set_margin_top(8)
+        overlay.add_overlay(self.preview_caption)
         return overlay
 
     def _panel_mock(self) -> Gtk.Widget:
@@ -122,10 +144,47 @@ class PreviewView(Gtk.ScrolledWindow):
         panel.append(clock)
         return panel
 
+    def _menu_row(self) -> Gtk.Box:
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        row.add_css_class("tg-menu-row")
+        self.preview_menu_icons: list[Gtk.Image] = []
+        for icon_name, text in (
+            ("document-new-symbolic", "New"),
+            ("document-open-symbolic", "Open"),
+            ("document-save-symbolic", "Save"),
+        ):
+            item = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+            item.add_css_class("tg-menu-item")
+            icon = Gtk.Image.new_from_icon_name(icon_name)
+            icon.set_pixel_size(11)
+            label = Gtk.Label(label=text)
+            item.append(icon)
+            item.append(label)
+            row.append(item)
+            self.preview_menu_icons.append(icon)
+        return row
+
+    def _toolbar_row(self, items: tuple[tuple[str, str], ...]):
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        row.add_css_class("tg-toolbar-row")
+        widgets: list[tuple[Gtk.Box, Gtk.Image, Gtk.Label]] = []
+        for icon_name, text in items:
+            item = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+            item.add_css_class("tg-toolbar-item")
+            icon = Gtk.Image.new_from_icon_name(icon_name)
+            icon.set_pixel_size(12)
+            label = Gtk.Label(label=text)
+            item.append(icon)
+            item.append(label)
+            row.append(item)
+            widgets.append((item, icon, label))
+        return row, widgets
+
     def _window_mock(self) -> Gtk.Widget:
         window = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         window.add_css_class("tg-window")
-        window.set_size_request(380, 240)
+        window.set_size_request(410, 300)
+        self.preview_window = window
 
         self.preview_titlebar = Gtk.Box(
             orientation=Gtk.Orientation.HORIZONTAL, spacing=5
@@ -156,9 +215,22 @@ class PreviewView(Gtk.ScrolledWindow):
                 item.add_css_class("tg-row-active")
             sidebar.append(item)
 
-        view = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        view = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
         view.add_css_class("tg-view")
         view.set_hexpand(True)
+        menu_row = self._menu_row()
+        self.preview_main_toolbar, self.preview_main_toolbar_items = (
+            self._toolbar_row((
+                ("document-open-symbolic", "Open"),
+                ("document-save-symbolic", "Save"),
+            ))
+        )
+        self.preview_secondary_toolbar, self.preview_secondary_toolbar_items = (
+            self._toolbar_row((
+                ("go-previous-symbolic", "Back"),
+                ("go-next-symbolic", "Forward"),
+            ))
+        )
         heading = Gtk.Label(label="Theme preview", xalign=0)
         heading.add_css_class("tg-heading")
         muted = Gtk.Label(label="Image-derived appearance", xalign=0)
@@ -166,12 +238,12 @@ class PreviewView(Gtk.ScrolledWindow):
         entry = Gtk.Label(label="Search", xalign=0)
         entry.add_css_class("tg-entry")
         buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        accent = Gtk.Label(label="Apply")
-        accent.add_css_class("tg-button-accent")
-        plain = Gtk.Label(label="Cancel")
-        plain.add_css_class("tg-button")
-        buttons.append(accent)
-        buttons.append(plain)
+        self.preview_apply_button = Gtk.Label(label="Apply")
+        self.preview_apply_button.add_css_class("tg-button-accent")
+        self.preview_cancel_button = Gtk.Label(label="Cancel")
+        self.preview_cancel_button.add_css_class("tg-button")
+        buttons.append(self.preview_apply_button)
+        buttons.append(self.preview_cancel_button)
         badges = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         for text, cls in (
             ("Error", "tg-badge-negative"),
@@ -182,7 +254,11 @@ class PreviewView(Gtk.ScrolledWindow):
             label = Gtk.Label(label=text)
             label.add_css_class(cls)
             badges.append(label)
-        for widget in (heading, muted, entry, buttons, badges):
+        for widget in (
+            menu_row, self.preview_main_toolbar,
+            self.preview_secondary_toolbar,
+            heading, muted, entry, buttons, badges,
+        ):
             view.append(widget)
         body.append(sidebar)
         body.append(view)
@@ -285,9 +361,8 @@ class PreviewView(Gtk.ScrolledWindow):
             label.set_label(hexes[name])
 
     def update_structure(self, theme_name: str, message: str,
-                         decoration: DecorationOptions,
-                         plasma_enabled: bool) -> None:
-        if plasma_enabled:
+                         options: ThemeOptions, palette: Palette) -> None:
+        if options.plasma.enabled:
             self.preview_panel.remove_css_class("tg-panel-disabled")
         else:
             self.preview_panel.add_css_class("tg-panel-disabled")
@@ -296,19 +371,86 @@ class PreviewView(Gtk.ScrolledWindow):
         splash_message = message.strip() or "Starting {name}"
         self.splash_text.set_label(splash_message.replace("{name}", title))
 
-        alignment = {
-            "left": Gtk.Align.START,
-            "center": Gtk.Align.CENTER,
-            "right": Gtk.Align.END,
-        }.get(decoration.title_alignment, Gtk.Align.CENTER)
+        appstyle = options.appstyle.normalized()
+        decoration_style = options.decoration.style
+        self.preview_caption.set_label(
+            f"Application style: {appstyle_label(appstyle.widget_style)}"
+            f"  ·  Window decoration: "
+            f"{decoration_display_name(decoration_style)}"
+        )
+        for css_class in (
+            "tg-app-fusion", "tg-app-breeze", "tg-app-kvantum",
+        ):
+            self.preview_window.remove_css_class(css_class)
+        self.preview_window.add_css_class(
+            appstyle_class(appstyle.widget_style)
+        )
+        for css_class in (
+            "tg-deco-breeze", "tg-deco-plastik", "tg-deco-aurorae",
+        ):
+            self.preview_window.remove_css_class(css_class)
+        self.preview_window.add_css_class(
+            decoration_class(decoration_style)
+        )
+        spec = aurorae_preview_spec(decoration_style)
+        if spec is not None:
+            self.deco_css_provider.load_from_string(
+                aurorae_preview_css(spec, palette)
+            )
+            left_buttons = spec.left_buttons
+            right_buttons = spec.right_buttons
+            alignment = {
+                "left": Gtk.Align.START,
+                "center": Gtk.Align.CENTER,
+                "right": Gtk.Align.END,
+            }.get(spec.title_alignment, Gtk.Align.CENTER)
+            spacing = spec.button_spacing
+            title_height = spec.title_height
+        else:
+            self.deco_css_provider.load_from_string("")
+            left_buttons = "MS"
+            right_buttons = "HIAX"
+            alignment = Gtk.Align.CENTER
+            spacing = 2
+            title_height = 16
         self.preview_title.set_halign(alignment)
-        spacing = decoration.button_spacing
         self.preview_titlebar.set_spacing(spacing)
         self.preview_left_buttons.set_spacing(spacing)
         self.preview_right_buttons.set_spacing(spacing)
-        self.preview_title.set_size_request(-1, decoration.title_height)
-        self._refresh_window_buttons(decoration.left_buttons,
-                                     decoration.right_buttons)
+        self.preview_title.set_size_request(-1, title_height)
+        self._refresh_window_buttons(left_buttons, right_buttons)
+        show_button_icons = appstyle.icons_on_buttons == "show"
+        self.preview_apply_button.set_label(
+            "✓ Apply" if show_button_icons else "Apply"
+        )
+        self.preview_cancel_button.set_label(
+            "✕ Cancel" if show_button_icons else "Cancel"
+        )
+        show_menu_icons = appstyle.icons_in_menus == "show"
+        for icon in self.preview_menu_icons:
+            icon.set_visible(show_menu_icons)
+        self._apply_toolbar_layout(
+            self.preview_main_toolbar_items, appstyle.main_toolbar_label
+        )
+        self._apply_toolbar_layout(
+            self.preview_secondary_toolbar_items,
+            appstyle.secondary_toolbar_label,
+        )
+
+    def _apply_toolbar_layout(
+        self,
+        items: list[tuple[Gtk.Box, Gtk.Image, Gtk.Label]],
+        choice: str,
+    ) -> None:
+        show_icon, show_text, vertical = toolbar_layout(choice)
+        for item, icon, label in items:
+            icon.set_visible(show_icon)
+            label.set_visible(show_text)
+            item.set_orientation(
+                Gtk.Orientation.VERTICAL if vertical
+                else Gtk.Orientation.HORIZONTAL
+            )
+            item.set_spacing(1 if vertical else 4)
 
     def _refresh_window_buttons(self, left: str, right: str) -> None:
         for box, chars in (
