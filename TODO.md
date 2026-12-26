@@ -72,6 +72,8 @@ Decisions:
       automatically to `kdethemegen`; `kdathemegen` package conflicts with and
       replaces the old package name
 - [x] Migration test added (`tests/test_migration.py`)
+- [x] Git repository initialised on `main` and pushed to private GitHub repo
+      `spngbby/KDE_plasma_theme`; `archive/` added to `.gitignore` (kept local)
 
 ## Needs approval / manual checks
 
