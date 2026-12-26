@@ -1,0 +1,54 @@
+# Maintainer: local build
+pkgname=kdethemegen
+pkgver=0.2.0
+pkgrel=1
+pkgdesc="Generate a complete KDE Plasma 6 theme from an image (CachyOS KDE)"
+arch=('any')
+license=('GPL-3.0-or-later')
+conflicts=('kdathemegen')
+replaces=('kdathemegen')
+depends=(
+  'python'
+  'python-gobject'
+  'gtk4'
+  'libadwaita'
+  'ffmpeg'
+  'kvantum'
+  'breeze'
+  'breeze-icons'
+  'plasma-workspace'
+  'kwin'
+  'kconfig'
+  'qt6-tools'
+  'polkit'
+)
+makedepends=('python-build' 'python-installer' 'python-setuptools' 'python-wheel')
+options=('!debug')
+
+_project_root() {
+  cd "$startdir/../.." && pwd
+}
+
+build() {
+  local root tree
+  root="$(_project_root)"
+  tree="$srcdir/tree"
+  rm -rf "$tree"
+  mkdir -p "$tree"
+  (cd "$root" && tar --exclude=./archive --exclude=./dist --exclude=./.cache \
+      --exclude=./build --exclude='__pycache__' --exclude='*.pyc' \
+      --exclude='*.egg-info' --exclude=./packaging/arch/pkg \
+      --exclude=./packaging/arch/src -cf - .) | tar -xf - -C "$tree"
+  cd "$tree"
+  python -m build --wheel --no-isolation --outdir "$srcdir/wheel"
+}
+
+package() {
+  local root
+  root="$(_project_root)"
+  python -m installer --destdir="$pkgdir" "$srcdir"/wheel/*.whl
+  install -Dm644 "$root/packaging/kdethemegen.desktop" \
+    "$pkgdir/usr/share/applications/kdethemegen.desktop"
+  install -Dm644 "$root/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 "$root/NOTICE" "$pkgdir/usr/share/licenses/$pkgname/NOTICE"
+}

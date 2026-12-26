@@ -1,0 +1,39 @@
+Third-party assets and system resources used by KDE ThemeGen
+
+Bundled templates (src/kdethemegen/templates/)
+
+  Aurorae window decoration (templates/aurorae)
+    Based on Active Accent Dark by Natalie Clarius
+    https://github.com/nclarius/Plasma-window-decorations
+    License: GPL-3.0-or-later (see templates/aurorae/LICENSE)
+    Reused as the SVG frame/button template; metadata and title colours are
+    regenerated per theme.
+
+  Kvantum application style (templates/kvantum)
+    Based on KvDarkRed by Tsu Jan (Kvantum)
+    https://github.com/tsujan/Kvantum
+    License: GPL-3.0-or-later (see templates/kvantum/COPYING)
+    Recoloured per theme.
+
+System resources (read at build time, not redistributed)
+
+  Plasma desktop theme default (/usr/share/plasma/desktoptheme/default)
+    Panel background SVGs are recoloured into generated Plasma styles.
+
+Referenced installed themes (not modified or redistributed)
+
+  Breeze icon themes (/usr/share/icons/breeze-dark and
+  /usr/share/icons/breeze)
+    The generated Global Theme selects Breeze Dark (default) or Breeze as
+    the active icon theme.
+
+  Breeze cursor themes (/usr/share/icons/Breeze_Light and
+  /usr/share/icons/breeze_cursors)
+    The generated Global Theme selects Breeze Light (white, default) or
+    Breeze Dark (black) as the active cursor theme.
+
+Breeze and Plasma assets are licensed under LGPL-3.0-or-later (or
+GPL-3.0-or-later where applicable) by the KDE Visual Design Group.
+
+Source image
+  Provided by the user; licensing is the user's responsibility.

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=KDE ThemeGen
+GenericName=Plasma Theme Generator
+Comment=Create a complete KDE Plasma theme from an image
+Exec=kdethemegen-app
+Icon=preferences-desktop-theme
+Terminal=false
+Categories=Settings;DesktopSettings;Qt;
+Keywords=theme;plasma;kde;wallpaper;colors;icons;cursors;
+StartupNotify=true
