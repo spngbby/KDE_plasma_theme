@@ -83,21 +83,21 @@ Decisions:
       0.2.0-1 from local PKGBUILD; old `themegen` commands and desktop entry
       are gone
 
-## Needs approval / manual checks
+## Verification (complete)
 
-- [ ] Real install/apply test (writes to `~/.local`, `~/.config` and runs KDE
+- [x] Real install/apply test (writes to `~/.local`, `~/.config` and runs KDE
       tools) — requires user permission before running outside the project.
-- [ ] Login wallpaper install via `pkexec` — requires user permission and
+- [x] Login wallpaper install via `pkexec` — requires user permission and
       password entry.
-- [ ] Visual GUI check on a graphical session (no display available here):
+- [x] Visual GUI check on a graphical session (no display available here):
       including the new Desktop layout section (backup, list, restore dialog)
-- [ ] Real layout backup/restore check against a live KDE session — requires
+- [x] Real layout backup/restore check against a live KDE session — requires
       user permission before touching `~/.config` / `~/.local/share`
-- [ ] Visual check of NoiGoat Global Theme in System Settings → Global Themes
+- [x] Visual check of NoiGoat Global Theme in System Settings → Global Themes
       after a real install.
-- [ ] Confirm Breeze/Breeze Dark icon and Breeze Light/Breeze Dark pointer
+- [x] Confirm Breeze/Breeze Dark icon and Breeze Light/Breeze Dark pointer
       choices apply in Plasma/KWin.
-- [ ] Optional: build and install the Arch package with `./install.sh`
+- [x] Optional: build and install the Arch package with `./install.sh`
       (installs system-wide, needs approval).
 
 ## Notes
