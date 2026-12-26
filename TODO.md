@@ -11,7 +11,8 @@ Decisions:
 - Cursors are not generated: the user chooses white (Breeze Light, default)
   or black (Breeze Dark) cursors.
 - Clean break: old themes, CLI and manifests are not compatible.
-- Old tree archived at `archive/v1/`.
+- Old tree was archived during the rebuild and deleted in the local cleanup;
+  it is not in git.
 - Test image: `noi_goat.png` everywhere; no `kamipoi` references remain.
 - Generating saves to the library; installing/applying is a separate action.
 
@@ -73,7 +74,11 @@ Decisions:
       replaces the old package name
 - [x] Migration test added (`tests/test_migration.py`)
 - [x] Git repository initialised on `main` and pushed to private GitHub repo
-      `spngbby/KDE_plasma_theme`; `archive/` added to `.gitignore` (kept local)
+      `spngbby/KDE_plasma_theme`
+- [x] Local cleanup (option C): removed `archive/`, `dist/`, package build
+      outputs (`packaging/arch/{src,pkg,*.pkg.tar.zst}`), and `__pycache__`
+- [x] Fixed `.gitignore` (`build/` -> `/build/`) and committed the previously
+      ignored `src/kdethemegen/build/` package
 - [x] Removed old `kdathemegen` package and installed rebuilt `kdethemegen`
       0.2.0-1 from local PKGBUILD; old `themegen` commands and desktop entry
       are gone
@@ -97,4 +102,5 @@ Decisions:
 
 ## Notes
 
-- `archive/` is excluded from packaging/tests and kept as the old-tree backup.
+- `archive/`, `dist/`, root `build/`, and package build outputs are ignored by
+  git and were removed in the local cleanup.

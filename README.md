@@ -168,8 +168,8 @@ make test
 make build    # builds NoiGoat from noi_goat.png into dist/
 ```
 
-The old pre-rebuild tree is kept under `archive/v1/` and is excluded from
-packaging and tests.
+Generated libraries (`dist/`), package build outputs, and caches are ignored
+by git.
 
 ## Licence
 
