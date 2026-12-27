@@ -108,6 +108,10 @@ Decisions:
 - [x] Removed old `kdathemegen` package and installed rebuilt `kdethemegen`
       0.2.0-1 from local PKGBUILD; old `themegen` commands and desktop entry
       are gone
+- [x] Made GitHub repo `spngbby/KDE_plasma_theme` public
+- [x] Added `install-online.sh` one-command installer (shallow-clones the repo
+      to a temp dir, runs `install.sh`, cleans up) and documented the
+      `bash -c "$(curl -fsSL .../install-online.sh)"` one-liner in README
 
 ## Verification (complete)
 

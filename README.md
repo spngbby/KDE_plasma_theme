@@ -21,7 +21,21 @@ The Arch package installs all of these as dependencies.
 
 ## Install
 
+One command from GitHub (Arch/CachyOS with `git` and `base-devel`; run as your
+normal user, not with `sudo`):
+
 ```
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/spngbby/KDE_plasma_theme/main/install-online.sh)"
+```
+
+It shallow-clones the repository into a temporary directory, builds and installs
+the package with pacman (`makepkg -si`), then removes the temporary clone.
+
+From a local checkout:
+
+```
+git clone https://github.com/spngbby/KDE_plasma_theme.git
+cd KDE_plasma_theme
 ./install.sh
 ```
 
